@@ -81,10 +81,12 @@ Deliver:
 - MCQ questions
 - Sentence comprehension
 - TTS listening
+- A session option to exclude listening practice from mode rotation
 
 Exit criteria:
 
 - The app can rotate through useful study modes for a 30-minute session.
+- A user can disable listening practice for a session and ensure it is not selected.
 
 ## Milestone 6 - QR synchronization
 

@@ -54,6 +54,7 @@ Do not begin QR synchronization, advanced scheduling, or data curation until thi
 - [ ] Milestone 3: Spaced-repetition scheduling
 - [ ] Milestone 4: Initial 500-card curated list
 - [ ] Milestone 5: Sentence, meaning, and listening study modes
+- [ ] Add a session option to exclude listening practice from mode rotation
 - [ ] Milestone 6: Offline QR packet export/import
 - [ ] Milestone 7: Session statistics and daily goals
 - [ ] Milestone 8: Device-aware merge and backup/restore
