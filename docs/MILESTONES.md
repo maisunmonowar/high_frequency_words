@@ -11,8 +11,14 @@ Deliver:
 - 20–30 sample cards
 - One flashcard and one MCQ screen
 - TTS playback
+- Prefer a local/offline TTS engine where feasible
 - Keyboard review actions
-- Basic persistence
+- Adaptive card ordering from review history
+- Append-only event-log persistence
+
+Implementation choices: Textual for the terminal UI and pyttsx3 for offline
+speech via an installed Japanese system voice. The app reports an audio error
+when no Japanese voice is available.
 
 Out of scope:
 
@@ -32,11 +38,11 @@ Exit criteria:
 
 Deliver:
 
-- Text and CSV import
-- JSON export
+- CSV import, including incomplete custom-card drafts
+- JSON export and restore for custom cards
+- Editing custom cards to complete missing fields
 - Reading and meaning confirmation
-- Personal notes
-- Known/suspend/skip states
+- Personal notes and known/suspend/skip states
 - Validation for missing readings or ambiguous cards
 
 Exit criteria:
@@ -48,9 +54,9 @@ Exit criteria:
 
 Deliver:
 
-- SM-2 review scheduling
+- SM-2 review scheduling (Again retries in 10 minutes; successful reviews start at 1 day, then 6 days)
 - Due, learning, review, and saved states
-- Daily new-card limits
+- A configurable daily new-card limit (default: 20)
 - Review-history queries
 
 Exit criteria:
@@ -76,7 +82,7 @@ The list will be curated from frequency-ranked Japanese vocabulary and public, l
 Deliver:
 
 - Kanji recognition
-- Kana/romaji matching
+- Kana/romaji matching (offline conversion with pykakasi)
 - Meaning recall
 - MCQ questions
 - Sentence comprehension
@@ -92,33 +98,44 @@ Exit criteria:
 
 Deliver:
 
-- Immutable review event JSON
-- Gzip or similar compression
-- Chunked QR export
-- Camera-based QR import
-- Frame de-duplication
-- Missing-frame detection
-- SHA-256 batch verification
-- Optional encrypted packets
+- [x] Immutable review event JSON
+- [x] Gzip compression
+- [x] Chunked QR export as PNG images
+- [x] QR image import using the local ZXing decoder
+- [x] Frame de-duplication and resumable partial batches
+- [x] Missing-frame detection
+- [x] SHA-256 batch verification
+- [ ] Optional encrypted packets
 
 The first usable packet should contain only a recent delta, not the full SQLite database.
 
 Exit criteria:
 
-- A review session can be exported to QR frames.
-- A phone photo or live phone display can carry those frames to another PC.
-- Importing the frames preserves every event exactly once.
+- [x] A review session can be exported to QR frames; the default export window
+  is the most recent 30 days, configurable with `--since`.
+- [x] A phone photo or live phone display can carry those frames to another PC.
+- [x] Importing the frames preserves every event exactly once.
 
-## Milestone 7 - Statistics
+Packets are gzip-compressed JSON containing event records only. Frames include
+batch metadata and a SHA-256 digest of the uncompressed packet. The importer
+retains incomplete frames locally so additional images can complete a batch
+later. Encryption remains optional and is not implemented.
+
+## Milestone 7 - Report card and statistics
 
 Deliver:
 
+- A report-card page with summary and per-word progress
 - Daily and weekly review counts
 - Accuracy
 - Time studied
 - Saved-card counts
 - Due counts
 - Cards learned
+- New and struggling-card counts
+- Difficult-word and mastered-word lists
+- Per-word review count, recent accuracy, rating history, and last-reviewed date
+- Sorting and filtering by review count, accuracy, last reviewed, and study state
 - Streaks
 
 ## Milestone 8 - Merge, backup, and restore

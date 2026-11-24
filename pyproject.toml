@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bjt-study-app"
+version = "0.1.0"
+description = "An offline terminal study app for business Japanese"
+requires-python = ">=3.11"
+dependencies = [
+    "pykakasi>=2.3,<3",
+    "pyttsx3>=2.98,<3",
+    "qrcode[pil]>=8,<9",
+    "textual>=1.0,<2",
+    "zxing-cpp>=3.1,<4",
+]
+
+[project.scripts]
+bjt-study = "bjt_study_app.__main__:main"
+
+[dependency-groups]
+dev = ["pytest>=8.0,<9"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+bjt_study_app = ["data/*.json"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

@@ -1,0 +1,101 @@
+"""Card data model and JSON loading."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+
+@dataclass(frozen=True)
+class Card:
+    id: str
+    term: str
+    reading: str
+    meaning: str
+    example_sentence: str
+    example_translation: str
+    domain: str
+    level: str
+    choices: tuple[str, ...]
+    answer_index: int
+
+    @classmethod
+    def from_dict(cls, data: Any) -> Card:
+        if not isinstance(data, dict):
+            raise ValueError("Each card must be a JSON object.")
+
+        text_fields = (
+            "id",
+            "term",
+            "reading",
+            "meaning",
+            "example_sentence",
+            "example_translation",
+            "domain",
+            "level",
+        )
+        for field in text_fields:
+            if not isinstance(data.get(field), str) or not data[field].strip():
+                raise ValueError(f"Card field '{field}' must be a non-empty string.")
+
+        choices = data.get("choices")
+        if (
+            not isinstance(choices, list)
+            or len(choices) < 2
+            or any(not isinstance(choice, str) or not choice.strip() for choice in choices)
+        ):
+            raise ValueError("Card field 'choices' must contain at least two non-empty strings.")
+
+        answer_index = data.get("answer_index")
+        if (
+            not isinstance(answer_index, int)
+            or isinstance(answer_index, bool)
+            or not 0 <= answer_index < len(choices)
+        ):
+            raise ValueError("Card field 'answer_index' must identify one of the choices.")
+        if choices[answer_index] != data["meaning"]:
+            raise ValueError("The correct choice must match the card's meaning.")
+
+        return cls(
+            id=data["id"],
+            term=data["term"],
+            reading=data["reading"],
+            meaning=data["meaning"],
+            example_sentence=data["example_sentence"],
+            example_translation=data["example_translation"],
+            domain=data["domain"],
+            level=data["level"],
+            choices=tuple(choices),
+            answer_index=answer_index,
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "term": self.term,
+            "reading": self.reading,
+            "meaning": self.meaning,
+            "example_sentence": self.example_sentence,
+            "example_translation": self.example_translation,
+            "domain": self.domain,
+            "level": self.level,
+            "choices": list(self.choices),
+            "answer_index": self.answer_index,
+        }
+
+
+def load_cards(path: str | Path) -> list[Card]:
+    """Load and validate a JSON array of cards."""
+    with Path(path).open(encoding="utf-8") as card_file:
+        data = json.load(card_file)
+
+    if not isinstance(data, list):
+        raise ValueError("The card file must contain a JSON array.")
+
+    cards = [Card.from_dict(item) for item in data]
+    ids = [card.id for card in cards]
+    if len(ids) != len(set(ids)):
+        raise ValueError("Card IDs must be unique.")
+    return cards
