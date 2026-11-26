@@ -153,12 +153,12 @@ Deliver:
 
 Deliver:
 
-- 1,500–2,500 candidate cards
-- J1-style formal expressions
-- Honorific and keigo patterns
-- Legal, financial, IT, and sector-specific vocabulary
-- Rare-word tagging
-- Similar-word and confusing-pair sets
+- [x] 1,500–2,500 candidate cards
+- [x] J1-style formal expressions
+- [x] Honorific and keigo patterns
+- [x] Legal, financial, IT, and sector-specific vocabulary
+- [x] Rare-word tagging
+- [x] Similar-word and confusing-pair sets
 
 # Architecture at a Glance
 

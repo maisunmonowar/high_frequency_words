@@ -21,6 +21,8 @@ class Card:
     choices: tuple[str, ...]
     answer_index: int
     tier: str = "essential"
+    rare: bool = False
+    confusing_pair_ids: tuple[str, ...] = ()
 
     @classmethod
     def from_dict(cls, data: Any) -> Card:
@@ -61,6 +63,15 @@ class Card:
         tier = data.get("tier", "essential")
         if tier not in {"essential", "domain", "sentence_pattern"}:
             raise ValueError("Card field 'tier' must be essential, domain, or sentence_pattern.")
+        rare = data.get("rare", False)
+        if type(rare) is not bool:
+            raise ValueError("Card field 'rare' must be a boolean.")
+        confusing_pair_ids = data.get("confusing_pair_ids", [])
+        if (
+            not isinstance(confusing_pair_ids, list)
+            or any(not isinstance(card_id, str) or not card_id.strip() for card_id in confusing_pair_ids)
+        ):
+            raise ValueError("Card field 'confusing_pair_ids' must contain card ID strings.")
 
         return cls(
             id=data["id"],
@@ -74,6 +85,8 @@ class Card:
             choices=tuple(choices),
             answer_index=answer_index,
             tier=data.get("tier", "essential"),
+            rare=rare,
+            confusing_pair_ids=tuple(confusing_pair_ids),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -89,6 +102,8 @@ class Card:
             "choices": list(self.choices),
             "answer_index": self.answer_index,
             "tier": self.tier,
+            "rare": self.rare,
+            "confusing_pair_ids": list(self.confusing_pair_ids),
         }
 
 

@@ -19,6 +19,7 @@ Every object represents one immutable study card:
 
 Card IDs are unique within a deck. The correct choice must match `meaning`.
 The bundled deck contains 300 essential, 150 domain, and 50 sentence-pattern cards.
+J1 cards may include `rare: true` and symmetric `confusing_pair_ids`.
 SQLite seeding is idempotent: an existing ID with different content is rejected,
 not overwritten. The model and loader in `bjt_study_app.cards` validate the data
 without requiring a JSON Schema package.

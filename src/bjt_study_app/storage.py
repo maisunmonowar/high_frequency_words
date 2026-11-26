@@ -46,7 +46,9 @@ class CardStore:
                     level TEXT NOT NULL,
                     choices_json TEXT NOT NULL,
                     answer_index INTEGER NOT NULL,
-                    tier TEXT NOT NULL DEFAULT 'essential'
+                    tier TEXT NOT NULL DEFAULT 'essential',
+                    rare INTEGER NOT NULL DEFAULT 0,
+                    confusing_pair_ids_json TEXT NOT NULL DEFAULT '[]'
                 )
                 """
             )
@@ -57,6 +59,14 @@ class CardStore:
             if "tier" not in columns:
                 connection.execute(
                     "ALTER TABLE cards ADD COLUMN tier TEXT NOT NULL DEFAULT 'essential'"
+                )
+            if "rare" not in columns:
+                connection.execute(
+                    "ALTER TABLE cards ADD COLUMN rare INTEGER NOT NULL DEFAULT 0"
+                )
+            if "confusing_pair_ids_json" not in columns:
+                connection.execute(
+                    "ALTER TABLE cards ADD COLUMN confusing_pair_ids_json TEXT NOT NULL DEFAULT '[]'"
                 )
             connection.executescript(
                 """
@@ -91,8 +101,9 @@ class CardStore:
                     """
                     INSERT INTO cards (
                         id, term, reading, meaning, example_sentence,
-                        example_translation, domain, level, choices_json, answer_index, tier
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        example_translation, domain, level, choices_json,
+                        answer_index, tier, rare, confusing_pair_ids_json
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     values,
                 )
@@ -123,6 +134,8 @@ class CardStore:
             json.dumps(card.choices, ensure_ascii=False),
             card.answer_index,
             card.tier,
+            int(card.rare),
+            json.dumps(card.confusing_pair_ids, ensure_ascii=False),
         )
 
     @staticmethod
@@ -139,6 +152,8 @@ class CardStore:
             row["choices_json"],
             row["answer_index"],
             row["tier"],
+            row["rare"],
+            row["confusing_pair_ids_json"],
         )
 
     @staticmethod
@@ -155,4 +170,6 @@ class CardStore:
             choices=tuple(json.loads(row["choices_json"])),
             answer_index=row["answer_index"],
             tier=row["tier"],
+            rare=bool(row["rare"]),
+            confusing_pair_ids=tuple(json.loads(row["confusing_pair_ids_json"])),
         )

@@ -80,7 +80,11 @@ Do not begin QR synchronization, advanced scheduling, or data curation until thi
   - [x] Snapshot export
   - [x] Backup and restore commands
   - [x] Device identification
-- [ ] Milestone 9: Expand to 1,500–2,500 cards
+- [x] Milestone 9: Expand to 1,500–2,500 cards
+  - [x] Reach a 1,500-card J1 candidate bank
+  - [x] Add J1 formal expressions and keigo patterns
+  - [x] Add legal, financial, IT, and sector vocabulary
+  - [x] Add rare-word and confusing-pair metadata
 
 ## Study-flow follow-ups
 

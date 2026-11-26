@@ -1,6 +1,6 @@
 # BJT Study App
 
-An offline terminal study app for business Japanese. It includes a 500-card
+An offline terminal study app for business Japanese. It includes a 1,500-card
 study bank and stores the card database and append-only study events locally.
 
 ## Requirements
