@@ -20,6 +20,7 @@ class Card:
     level: str
     choices: tuple[str, ...]
     answer_index: int
+    tier: str = "essential"
 
     @classmethod
     def from_dict(cls, data: Any) -> Card:
@@ -57,6 +58,9 @@ class Card:
             raise ValueError("Card field 'answer_index' must identify one of the choices.")
         if choices[answer_index] != data["meaning"]:
             raise ValueError("The correct choice must match the card's meaning.")
+        tier = data.get("tier", "essential")
+        if tier not in {"essential", "domain", "sentence_pattern"}:
+            raise ValueError("Card field 'tier' must be essential, domain, or sentence_pattern.")
 
         return cls(
             id=data["id"],
@@ -69,6 +73,7 @@ class Card:
             level=data["level"],
             choices=tuple(choices),
             answer_index=answer_index,
+            tier=data.get("tier", "essential"),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -83,6 +88,7 @@ class Card:
             "level": self.level,
             "choices": list(self.choices),
             "answer_index": self.answer_index,
+            "tier": self.tier,
         }
 
 

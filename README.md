@@ -1,7 +1,7 @@
 # BJT Study App
 
-An offline terminal study app for business Japanese. It starts with a small
-sample deck and stores the card database and append-only study events locally.
+An offline terminal study app for business Japanese. It includes a 500-card
+study bank and stores the card database and append-only study events locally.
 
 ## Requirements
 
@@ -52,6 +52,7 @@ uv run python -m bjt_study_app
 | `K` | Mark the card known and remove it from study |
 | `S` | Suspend the card until reactivated |
 | `X` | Skip the card for this session |
+| `R` | Show or hide the report card |
 | `Q` | Quit |
 
 Install a Japanese text-to-speech voice in your operating system's speech
@@ -140,6 +141,55 @@ uv run bjt-study state business-001 active
 
 `X` skips only for the current session; `K` and `S` persist until the card is
 set back to `active`.
+
+## Report card
+
+Show a terminal summary of reviews, answer accuracy, study time, streak, and
+card counts:
+
+```powershell
+uv run bjt-study report
+```
+
+Sort or filter the per-word section:
+
+```powershell
+uv run bjt-study report --sort reviews
+uv run bjt-study report --sort accuracy
+uv run bjt-study report --sort last-reviewed
+uv run bjt-study report --sort state
+uv run bjt-study report --filter-state due
+```
+
+Press `R` during study to open the report card and press `R` again to return.
+
+Set daily review and study-time goals (defaults: 20 reviews and 30 minutes):
+
+```powershell
+uv run bjt-study goal
+uv run bjt-study goal --reviews 30 --minutes 45
+```
+
+## Backup and restore
+
+Show the stable local device ID:
+
+```powershell
+uv run bjt-study device
+```
+
+Export all events and custom cards as a conflict-safe snapshot:
+
+```powershell
+uv run bjt-study backup .\bjt-backup.json
+```
+
+Merge a snapshot into the current local data. Event IDs are de-duplicated and
+custom-card conflicts are rejected rather than overwritten:
+
+```powershell
+uv run bjt-study restore .\bjt-backup.json
+```
 
 ## Test
 

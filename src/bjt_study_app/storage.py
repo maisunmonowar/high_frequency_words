@@ -45,10 +45,19 @@ class CardStore:
                     domain TEXT NOT NULL,
                     level TEXT NOT NULL,
                     choices_json TEXT NOT NULL,
-                    answer_index INTEGER NOT NULL
+                    answer_index INTEGER NOT NULL,
+                    tier TEXT NOT NULL DEFAULT 'essential'
                 )
                 """
             )
+            columns = {
+                row["name"]
+                for row in connection.execute("PRAGMA table_info(cards)").fetchall()
+            }
+            if "tier" not in columns:
+                connection.execute(
+                    "ALTER TABLE cards ADD COLUMN tier TEXT NOT NULL DEFAULT 'essential'"
+                )
             connection.executescript(
                 """
                 CREATE TRIGGER IF NOT EXISTS cards_are_immutable_update
@@ -82,8 +91,8 @@ class CardStore:
                     """
                     INSERT INTO cards (
                         id, term, reading, meaning, example_sentence,
-                        example_translation, domain, level, choices_json, answer_index
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        example_translation, domain, level, choices_json, answer_index, tier
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     values,
                 )
@@ -113,6 +122,7 @@ class CardStore:
             card.level,
             json.dumps(card.choices, ensure_ascii=False),
             card.answer_index,
+            card.tier,
         )
 
     @staticmethod
@@ -128,6 +138,7 @@ class CardStore:
             row["level"],
             row["choices_json"],
             row["answer_index"],
+            row["tier"],
         )
 
     @staticmethod
@@ -143,4 +154,5 @@ class CardStore:
             level=row["level"],
             choices=tuple(json.loads(row["choices_json"])),
             answer_index=row["answer_index"],
+            tier=row["tier"],
         )

@@ -13,10 +13,12 @@ Every object represents one immutable study card:
 | `example_translation` | string | English translation of the example |
 | `domain` | string | Business or everyday context |
 | `level` | string | Study level, initially `N4` |
+| `tier` | string | `essential`, `domain`, or `sentence_pattern` |
 | `choices` | array of strings | Multiple-choice meanings |
 | `answer_index` | integer | Zero-based index of the correct meaning in `choices` |
 
 Card IDs are unique within a deck. The correct choice must match `meaning`.
+The bundled deck contains 300 essential, 150 domain, and 50 sentence-pattern cards.
 SQLite seeding is idempotent: an existing ID with different content is rejected,
 not overwritten. The model and loader in `bjt_study_app.cards` validate the data
 without requiring a JSON Schema package.

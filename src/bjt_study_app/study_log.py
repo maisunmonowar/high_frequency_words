@@ -17,10 +17,15 @@ STUDY_STATES = {"active", "known", "suspended"}
 
 
 class StudyLog:
-    def __init__(self, path: str | Path) -> None:
+    def __init__(
+        self,
+        path: str | Path,
+        device_id: str | None = None,
+    ) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.touch(exist_ok=True)
+        self.device_id = device_id
 
     def append(self, card_id: str, event_type: str, value: str | int | bool) -> None:
         event = {
@@ -29,6 +34,8 @@ class StudyLog:
             "card_id": card_id,
             "type": event_type,
             "value": value,
+            "lamport": self.lamport_clock() + 1,
+            "device_id": self.device_id,
         }
         with self.path.open("a", encoding="utf-8") as event_file:
             event_file.write(json.dumps(event, ensure_ascii=False) + "\n")
@@ -45,6 +52,26 @@ class StudyLog:
                 result.append(event)
         return result
 
+    def lamport_clock(self) -> int:
+        clock = 0
+        for event in self.events():
+            value = event.get("lamport", 0)
+            if type(value) is int and value >= 0:
+                clock = max(clock, value)
+        return clock
+
+    def ordered_events(self) -> list[dict[str, Any]]:
+        return sorted(
+            self.events(),
+            key=lambda event: (
+                event.get("lamport", 0)
+                if type(event.get("lamport")) is int
+                else 0,
+                event["timestamp"],
+                event["event_id"],
+            ),
+        )
+
     @staticmethod
     def _validate_event(event: Any, context: str) -> None:
         if not isinstance(event, dict) or not {
@@ -60,6 +87,13 @@ class StudyLog:
             for field in ("event_id", "timestamp", "card_id", "type")
         ) or not isinstance(event["value"], (str, int, bool)):
             raise ValueError(f"Invalid study event ({context}).")
+        if "lamport" in event and (
+            type(event["lamport"]) is not int or event["lamport"] < 0
+        ):
+            raise ValueError(f"Invalid Lamport clock ({context}).")
+        if "device_id" in event and event["device_id"] is not None:
+            if not isinstance(event["device_id"], str) or not event["device_id"].strip():
+                raise ValueError(f"Invalid device ID ({context}).")
 
     def import_events(self, incoming_events: Sequence[dict[str, Any]]) -> int:
         """Append unseen events, preserving IDs and rejecting conflicting duplicates."""

@@ -10,6 +10,7 @@ from textual.widgets import Static
 from bjt_study_app import load_cards
 from bjt_study_app.app import StudyApp
 from bjt_study_app.study_log import StudyLog
+from bjt_study_app.settings import DailyGoals
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -202,6 +203,25 @@ class StudyAppTests(unittest.IsolatedAsyncioTestCase):
                 await pilot.pause(0.1)
 
             self.assertEqual(speaker.spoken, [card.reading])
+
+    async def test_r_key_shows_report_card_and_r_returns_to_study(self):
+        card = load_cards(SAMPLE_CARDS)[0]
+        with tempfile.TemporaryDirectory() as directory:
+            app = StudyApp(
+                [card],
+                StudyLog(Path(directory) / "events.jsonl"),
+                mode_rotation=("mcq",),
+                all_cards=[card],
+                daily_goals=DailyGoals(reviews=10, minutes=20),
+            )
+
+            async with app.run_test() as pilot:
+                await pilot.press("r")
+                report = app.query_one("#card", Static).renderable
+                self.assertIn("Study Report Card", report.plain)
+                await pilot.press("r")
+                card_view = app.query_one("#card", Static).renderable
+                self.assertIn(card.term, card_view.plain)
 
 
 class StudyOrderTests(unittest.TestCase):

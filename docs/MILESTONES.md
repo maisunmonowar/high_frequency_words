@@ -68,9 +68,9 @@ Exit criteria:
 
 Deliver:
 
-- 300 essential cards
-- 150 domain cards
-- 50 sentence-pattern cards
+- [x] 300 essential cards
+- [x] 150 domain cards
+- [x] 50 sentence-pattern cards
 - Tiering and domain tags
 - Natural examples
 - Verified readings or explicit confirmation markers
@@ -142,12 +142,12 @@ Deliver:
 
 Deliver:
 
-- Event-ID de-duplication
-- Lamport clock ordering
-- Conflict-safe card reconstruction
-- Snapshot export
-- Backup and restore
-- Device identification
+- [x] Event-ID de-duplication
+- [x] Lamport clock ordering
+- [x] Conflict-safe card reconstruction
+- [x] Snapshot export
+- [x] Backup and restore
+- [x] Device identification
 
 ## Milestone 9 - Expanded J1-oriented bank
 

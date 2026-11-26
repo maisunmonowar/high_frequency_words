@@ -63,13 +63,23 @@ Do not begin QR synchronization, advanced scheduling, or data curation until thi
   - [x] Queue due cards and enforce the configurable daily new-card limit.
   - [x] End each session after its due-card queue is complete.
   - [x] Expose per-card schedule state for review-history queries.
-- [ ] Milestone 4: Initial 500-card curated list
+- [x] Milestone 4: Initial 500-card curated list
+  - [x] 300 essential cards
+  - [x] 150 domain cards
+  - [x] 50 sentence-pattern cards
+  - [x] Tier metadata and SQLite persistence
 - [x] Milestone 5: Sentence, meaning, and listening study modes
   - [x] Rotate kanji, kana/romaji, meaning recall, MCQ, sentence, and listening modes.
   - [x] Add a session option to exclude listening practice from mode rotation.
 - [x] Milestone 6: Offline QR packet export/import
-- [ ] Milestone 7: Report card, statistics, and daily goals
-- [ ] Milestone 8: Device-aware merge and backup/restore
+- [x] Milestone 7: Report card, statistics, and daily goals
+- [x] Milestone 8: Device-aware merge and backup/restore
+  - [x] Event-ID de-duplication
+  - [x] Lamport clock ordering
+  - [x] Conflict-safe custom-card reconstruction
+  - [x] Snapshot export
+  - [x] Backup and restore commands
+  - [x] Device identification
 - [ ] Milestone 9: Expand to 1,500–2,500 cards
 
 ## Study-flow follow-ups
@@ -80,10 +90,11 @@ Do not begin QR synchronization, advanced scheduling, or data curation until thi
 
 ## Milestone 7 report card
 
-- [ ] Add a report-card page with daily/weekly reviews, answer accuracy, study time, due/saved/new/mastered/struggling counts, and study streak.
-- [ ] Show per-word review count, recent accuracy, rating history, and last-reviewed date.
-- [ ] Provide difficult-word and aced-word lists, ranked by recent mistakes/Again-Hard ratings and sustained correct/Good-Easy reviews.
-- [ ] Allow the lists to be sorted or filtered by review count, accuracy, last reviewed, and study state.
+- [x] Add a report-card page with daily/weekly reviews, answer accuracy, study time, due/saved/new/mastered/struggling counts, and study streak.
+- [x] Show per-word review count, recent accuracy, rating history, and last-reviewed date.
+- [x] Provide difficult-word and aced-word lists, ranked by recent mistakes/Again-Hard ratings and sustained correct/Good-Easy reviews.
+- [x] Allow the per-word report to be sorted or filtered by review count, accuracy, last reviewed, and study state.
+- [x] Support configurable daily review and study-time goals with report progress.
 
 ## Definition of done for the first milestone
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Sequence
@@ -13,6 +14,10 @@ from .cards import load_cards
 from .custom_cards import CustomCardStore, edit_card_interactively
 from .qr_sync import export_qr_frames, import_qr_images
 from .scheduler import ReviewScheduler
+from .settings import DailyGoals, GoalSettings
+from .device import DeviceIdentity
+from .snapshot import export_snapshot, restore_snapshot
+from .statistics import StudyStatistics
 from .storage import CardStore
 from .study_log import StudyLog
 
@@ -68,6 +73,24 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Import study events from one or more QR image files.",
     )
     import_qr.add_argument("images", nargs="+", type=Path)
+    report = commands.add_parser("report", help="Show the report card and study statistics.")
+    report.add_argument(
+        "--sort",
+        choices=("term", "reviews", "accuracy", "last-reviewed", "state"),
+        default="term",
+    )
+    report.add_argument(
+        "--filter-state",
+        choices=("new", "due", "learning", "review", "known", "suspended"),
+    )
+    goal = commands.add_parser("goal", help="View or update daily study goals.")
+    goal.add_argument("--reviews", type=int)
+    goal.add_argument("--minutes", type=int)
+    device = commands.add_parser("device", help="Show this device's stable identity.")
+    backup = commands.add_parser("backup", help="Export a complete study snapshot.")
+    backup.add_argument("path", type=Path)
+    restore = commands.add_parser("restore", help="Merge a complete study snapshot.")
+    restore.add_argument("path", type=Path)
     return parser
 
 
@@ -84,14 +107,61 @@ def _parse_since(value: str | None) -> datetime:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     args = _build_parser().parse_args(argv)
     data_directory = _data_directory()
+    device_id = DeviceIdentity(data_directory / "device.json").id()
+    goal_settings = GoalSettings(data_directory / "goals.json")
+    daily_goals = goal_settings.load()
+    if args.command == "goal":
+        if args.reviews is None and args.minutes is None:
+            print(f"Daily review goal: {daily_goals.reviews}")
+            print(f"Daily study goal: {daily_goals.minutes} minutes")
+            return
+        if args.reviews is not None and args.reviews < 0:
+            raise ValueError("--reviews must be non-negative.")
+        if args.minutes is not None and args.minutes < 0:
+            raise ValueError("--minutes must be non-negative.")
+        daily_goals = DailyGoals(
+            reviews=daily_goals.reviews if args.reviews is None else args.reviews,
+            minutes=daily_goals.minutes if args.minutes is None else args.minutes,
+        )
+        goal_settings.save(daily_goals)
+        print(f"Daily review goal: {daily_goals.reviews}")
+        print(f"Daily study goal: {daily_goals.minutes} minutes")
+        return
     cards = load_cards(Path(__file__).parent / "data" / "cards.json")
     card_store = CardStore(data_directory / "cards.sqlite3")
     card_store.seed(cards)
     custom_store = CustomCardStore(data_directory / "cards.sqlite3")
     reserved_ids = {card.id for card in card_store.all()}
     custom_ids = {card.id for card in custom_store.all()}
+
+    if args.command == "device":
+        print(device_id)
+        return
+    if args.command == "backup":
+        study_log = StudyLog(data_directory / "events.jsonl", device_id)
+        snapshot = export_snapshot(args.path, study_log, custom_store, device_id)
+        print(
+            f"Backed up {len(snapshot['events'])} event(s) and "
+            f"{len(snapshot['custom_cards'])} custom card(s) to {args.path}."
+        )
+        return
+    if args.command == "restore":
+        study_log = StudyLog(data_directory / "events.jsonl", device_id)
+        imported_events, imported_cards = restore_snapshot(
+            args.path,
+            study_log,
+            custom_store,
+            reserved_ids,
+        )
+        print(
+            f"Restored {imported_events} new event(s) and "
+            f"{imported_cards} new custom card(s)."
+        )
+        return
 
     if args.command == "import-csv":
         count = custom_store.import_csv(args.path, reserved_ids)
@@ -120,7 +190,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         print(f"Exported {len(custom_store.all())} custom card(s) to {args.path}.")
         return
     if args.command == "export-qr":
-        study_log = StudyLog(data_directory / "events.jsonl")
+        study_log = StudyLog(data_directory / "events.jsonl", device_id)
         since = _parse_since(args.since)
         recent_events = []
         for event in study_log.events():
@@ -145,7 +215,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         )
         return
     if args.command == "import-qr":
-        study_log = StudyLog(data_directory / "events.jsonl")
+        study_log = StudyLog(data_directory / "events.jsonl", device_id)
         results = import_qr_images(
             args.images,
             data_directory / "qr-inbox",
@@ -167,7 +237,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     if args.command in ("state", "note"):
         if args.card_id not in reserved_ids | custom_ids:
             raise KeyError(f"Card '{args.card_id}' does not exist.")
-        study_log = StudyLog(data_directory / "events.jsonl")
+        study_log = StudyLog(data_directory / "events.jsonl", device_id)
         if args.command == "state":
             study_log.set_state(args.card_id, args.value)
             print(f"Card '{args.card_id}' is now {args.value}.")
@@ -188,7 +258,80 @@ def main(argv: Sequence[str] | None = None) -> None:
     all_cards = card_store.all() + custom_cards
     if len({card.id for card in all_cards}) != len(all_cards):
         raise ValueError("A custom card ID conflicts with the curated card deck.")
-    study_log = StudyLog(data_directory / "events.jsonl")
+    study_log = StudyLog(data_directory / "events.jsonl", device_id)
+    if args.command == "report":
+        statistics = StudyStatistics(study_log, daily_goals)
+        summary = statistics.summary(all_cards)
+        accuracy = (
+            f"{summary.answer_accuracy:.1%}"
+            if summary.answer_accuracy is not None
+            else "No answers"
+        )
+        print("Study Report Card")
+        print(f"Today reviews: {summary.daily_reviews}")
+        print(
+            f"Daily review goal: {summary.daily_reviews}/{summary.daily_review_goal} "
+            f"({summary.daily_review_progress:.0%})"
+        )
+        print(f"Last 7 days reviews: {summary.weekly_reviews}")
+        print(f"Answer accuracy: {accuracy}")
+        print(f"Study time: {summary.study_minutes} minutes")
+        print(
+            f"Daily study goal: {summary.study_minutes}/{summary.daily_minutes_goal} minutes "
+            f"({summary.daily_minutes_progress:.0%})"
+        )
+        print(f"Study streak: {summary.study_streak} day(s)")
+        print(f"Due: {summary.due_count}")
+        print(f"Saved: {summary.saved_count}")
+        print(f"New: {summary.new_count}")
+        print(f"Mastered: {summary.mastered_count}")
+        print(f"Struggling: {summary.struggling_count}")
+        print("\nPer-word progress:")
+        for item in statistics.card_progress(
+            all_cards,
+            sort_by=args.sort,
+            state_filter=args.filter_state,
+        )[:20]:
+            item_accuracy = (
+                f"{item.recent_accuracy:.0%}"
+                if item.recent_accuracy is not None
+                else "n/a"
+            )
+            last_reviewed = (
+                item.last_reviewed_at.date().isoformat()
+                if item.last_reviewed_at is not None
+                else "never"
+            )
+            ratings = ",".join(item.rating_history[-5:]) or "none"
+            print(
+                f"- {item.card.term}\t{item.review_count} reviews"
+                f"\t{item_accuracy}\t{ratings}\t{last_reviewed}\t{item.state}"
+            )
+        print("\nDifficult cards:")
+        difficult = statistics.difficult_cards(all_cards)
+        if difficult:
+            for item in difficult:
+                item_accuracy = (
+                    f"{item.recent_accuracy:.0%}"
+                    if item.recent_accuracy is not None
+                    else "n/a"
+                )
+                print(f"- {item.card.term}\t{item_accuracy}\t{item.review_count} reviews")
+        else:
+            print("- None")
+        print("\nAced cards:")
+        aced = statistics.aced_cards(all_cards)
+        if aced:
+            for item in aced:
+                item_accuracy = (
+                    f"{item.recent_accuracy:.0%}"
+                    if item.recent_accuracy is not None
+                    else "n/a"
+                )
+                print(f"- {item.card.term}\t{item_accuracy}\t{item.review_count} reviews")
+        else:
+            print("- None")
+        return
     due_cards = ReviewScheduler(
         study_log,
         daily_new_limit=args.daily_new_limit,
@@ -198,6 +341,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         study_log,
         exclude_listening=args.exclude_listening,
         reference_cards=all_cards,
+        all_cards=all_cards,
+        daily_goals=daily_goals,
     ).run()
 
 

@@ -12,6 +12,8 @@ from textual.widgets import Footer, Header, Static
 
 from .cards import Card
 from .speech import JapaneseSpeaker, SpeechProvider
+from .statistics import StudyStatistics
+from .settings import DailyGoals
 from .study_log import StudyLog
 from .study_modes import STUDY_MODES, assign_modes, reading_choices, romanize_reading
 
@@ -29,6 +31,7 @@ class StudyApp(App[None]):
         Binding("k", "mark_known", "Known"),
         Binding("s", "suspend", "Suspend"),
         Binding("x", "skip", "Skip"),
+        Binding("r", "toggle_report", "Report"),
         Binding("q", "quit", "Quit"),
     ]
 
@@ -40,6 +43,8 @@ class StudyApp(App[None]):
         mode_rotation: Sequence[str] | None = None,
         exclude_listening: bool = False,
         reference_cards: Sequence[Card] | None = None,
+        all_cards: Sequence[Card] | None = None,
+        daily_goals: DailyGoals | None = None,
     ) -> None:
         super().__init__()
         self.study_log = study_log
@@ -52,6 +57,8 @@ class StudyApp(App[None]):
             exclude_listening=exclude_listening,
         )
         self.reference_cards = list(reference_cards or cards)
+        self.all_cards = list(all_cards or cards)
+        self.daily_goals = daily_goals or DailyGoals()
         self.reading_choices_by_card_id = {
             card.id: reading_choices(card, self.reference_cards)
             for card in self.cards
@@ -65,6 +72,7 @@ class StudyApp(App[None]):
         self.revealed = False
         self.selected_answer_index: int | None = None
         self.status_message = ""
+        self.showing_report = False
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -79,17 +87,25 @@ class StudyApp(App[None]):
             self.action_speak()
 
     def on_key(self, event) -> None:
-        if event.character and event.character in "123456789":
+        if (
+            not self.showing_report
+            and event.character
+            and event.character in "123456789"
+        ):
             event.stop()
             self._select_answer(int(event.character) - 1)
 
     def action_reveal(self) -> None:
+        if self.showing_report:
+            return
         if self.revealed:
             self._advance("Skipped rating. Next card.")
         else:
             self._reveal()
 
     def action_toggle_saved(self) -> None:
+        if self.showing_report:
+            return
         card = self._current_card()
         if card is None:
             return
@@ -104,6 +120,8 @@ class StudyApp(App[None]):
         self._render_card()
 
     def action_speak(self) -> None:
+        if self.showing_report:
+            return
         card = self._current_card()
         if card is None:
             return
@@ -112,28 +130,51 @@ class StudyApp(App[None]):
         self._speak(card.reading)
 
     def action_rate_again(self) -> None:
+        if self.showing_report:
+            return
         self._rate("again")
 
     def action_rate_hard(self) -> None:
+        if self.showing_report:
+            return
         self._rate("hard")
 
     def action_rate_good(self) -> None:
+        if self.showing_report:
+            return
         self._rate("good")
 
     def action_rate_easy(self) -> None:
+        if self.showing_report:
+            return
         self._rate("easy")
 
     def action_mark_known(self) -> None:
+        if self.showing_report:
+            return
         self._set_study_state("known")
 
     def action_suspend(self) -> None:
+        if self.showing_report:
+            return
         self._set_study_state("suspended")
 
     def action_skip(self) -> None:
+        if self.showing_report:
+            return
         card = self._current_card()
         if card is not None:
             self.study_log.append(card.id, "skip", True)
             self._remove_current_card("Skipped for this session.")
+
+    def action_toggle_report(self) -> None:
+        self.showing_report = not self.showing_report
+        if self.showing_report:
+            self.status_message = "Report card · Press R to return."
+            self._render_report()
+        else:
+            self.status_message = ""
+            self._render_card()
 
     def _select_answer(self, answer_index: int) -> None:
         card = self._current_card()
@@ -303,6 +344,57 @@ class StudyApp(App[None]):
 
         self.query_one("#card", Static).update(card_view)
         self.query_one("#status", Static).update(f"{progress}  |  {self.status_message}")
+
+    def _render_report(self) -> None:
+        statistics = StudyStatistics(self.study_log, self.daily_goals)
+        summary = statistics.summary(self.all_cards)
+        accuracy = (
+            f"{summary.answer_accuracy:.1%}"
+            if summary.answer_accuracy is not None
+            else "No answers"
+        )
+        report = Text()
+        report.append("Study Report Card\n", style="bold")
+        report.append(f"Today reviews: {summary.daily_reviews}\n")
+        report.append(
+            f"Daily review goal: {summary.daily_reviews}/{summary.daily_review_goal} "
+            f"({summary.daily_review_progress:.0%})\n"
+        )
+        report.append(f"Last 7 days reviews: {summary.weekly_reviews}\n")
+        report.append(f"Answer accuracy: {accuracy}\n")
+        report.append(f"Study time: {summary.study_minutes} minutes\n")
+        report.append(
+            f"Daily study goal: {summary.study_minutes}/{summary.daily_minutes_goal} minutes "
+            f"({summary.daily_minutes_progress:.0%})\n"
+        )
+        report.append(f"Study streak: {summary.study_streak} day(s)\n\n")
+        report.append(f"Due: {summary.due_count}\n")
+        report.append(f"Saved: {summary.saved_count}\n")
+        report.append(f"New: {summary.new_count}\n")
+        report.append(f"Mastered: {summary.mastered_count}\n")
+        report.append(f"Struggling: {summary.struggling_count}\n\n")
+        report.append("Difficult cards:\n", style="bold")
+        for item in statistics.difficult_cards(self.all_cards):
+            item_accuracy = (
+                f"{item.recent_accuracy:.0%}"
+                if item.recent_accuracy is not None
+                else "n/a"
+            )
+            report.append(f"- {item.card.term} ({item_accuracy}, {item.review_count} reviews)\n")
+        if not statistics.difficult_cards(self.all_cards):
+            report.append("- None\n")
+        report.append("\nAced cards:\n", style="bold")
+        for item in statistics.aced_cards(self.all_cards):
+            item_accuracy = (
+                f"{item.recent_accuracy:.0%}"
+                if item.recent_accuracy is not None
+                else "n/a"
+            )
+            report.append(f"- {item.card.term} ({item_accuracy}, {item.review_count} reviews)\n")
+        if not statistics.aced_cards(self.all_cards):
+            report.append("- None\n")
+        self.query_one("#card", Static).update(report)
+        self.query_one("#status", Static).update(self.status_message)
 
     @work(thread=True, exclusive=True)
     def _speak(self, reading: str) -> None:
