@@ -136,6 +136,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     card_store.seed(cards)
     custom_store = CustomCardStore(data_directory / "cards.sqlite3")
     reserved_ids = {card.id for card in card_store.all()}
+    reserved_terms = {card.term for card in card_store.all()}
     custom_ids = {card.id for card in custom_store.all()}
 
     if args.command == "device":
@@ -156,6 +157,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             study_log,
             custom_store,
             reserved_ids,
+            reserved_terms,
         )
         print(
             f"Restored {imported_events} new event(s) and "
@@ -164,11 +166,11 @@ def main(argv: Sequence[str] | None = None) -> None:
         return
 
     if args.command == "import-csv":
-        count = custom_store.import_csv(args.path, reserved_ids)
+        count = custom_store.import_csv(args.path, reserved_ids, reserved_terms)
         print(f"Imported {count} new custom card(s).")
         return
     if args.command == "import-json":
-        count = custom_store.import_json(args.path, reserved_ids)
+        count = custom_store.import_json(args.path, reserved_ids, reserved_terms)
         print(f"Restored {count} custom card(s).")
         return
     if args.command == "drafts":

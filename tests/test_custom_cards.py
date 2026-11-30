@@ -106,6 +106,29 @@ class CustomCardStoreTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "curated deck"):
                 store.import_csv(csv_path, {"business-001"})
 
+    def test_csv_import_rejects_curated_term_collision(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            csv_path = root / "words.csv"
+            csv_path.write_text("term\n承認\n", encoding="utf-8")
+            store = CustomCardStore(root / "cards.sqlite3")
+
+            with self.assertRaisesRegex(ValueError, "curated deck"):
+                store.import_csv(csv_path, reserved_terms={"承認"})
+
+    def test_json_import_rejects_curated_term_collision(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            json_path = root / "cards.json"
+            json_path.write_text(
+                '[{"term": "承認", "reading": "", "meaning": ""}]',
+                encoding="utf-8",
+            )
+            store = CustomCardStore(root / "cards.sqlite3")
+
+            with self.assertRaisesRegex(ValueError, "curated deck"):
+                store.import_json(json_path, reserved_terms={"承認"})
+
     def test_cli_imports_and_exports_custom_cards(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

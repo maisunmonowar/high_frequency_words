@@ -90,7 +90,8 @@ uv run bjt-study import-qr .\qr-photos\frame-001.png .\qr-photos\frame-002.png
 The app validates the complete packet with SHA-256 before importing it.
 Incomplete frames are stored under `qr-inbox` in the local data directory until
 the packet is complete. QR packets are not encrypted; only transfer progress
-you are comfortable sharing.
+you are comfortable sharing. Encryption is intentionally out of scope because
+the packet format is designed for small, local, offline event transfers.
 
 ## Import and edit custom cards
 
@@ -128,6 +129,9 @@ CSV columns besides `term` are optional: `id`, `reading`, `meaning`,
 `answer_index`, `reading_confirmed`, and `meaning_confirmed`. `choices` is a
 JSON array in the CSV cell and `answer_index` is zero-based. Blank confirmation
 columns default to false.
+
+CSV and JSON imports reject terms that are already in the curated 1,500-card
+deck; exact duplicate custom cards are skipped instead of imported twice.
 
 Set or clear a personal note from the command line. Known and suspended cards
 can be reactivated with the `active` state:

@@ -68,6 +68,35 @@ class SnapshotAndDeviceTests(unittest.TestCase):
             self.assertEqual(repeated_cards, 0)
             self.assertEqual(destination_log.lamport_clock(), 1)
 
+    def test_snapshot_restore_rejects_curated_term_collision(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            snapshot_path = root / "backup.json"
+            study_log = StudyLog(root / "source-events.jsonl", "device-a")
+            custom_cards = CustomCardStore(root / "source.sqlite3")
+            custom_cards.add_many([
+                CardDraft(
+                    id="custom-curated",
+                    term="承認",
+                    reading="しょうにん",
+                    meaning="approval",
+                    reading_confirmed=True,
+                    meaning_confirmed=True,
+                )
+            ])
+            export_snapshot(snapshot_path, study_log, custom_cards, "device-a")
+
+            destination_log = StudyLog(root / "destination-events.jsonl", "device-b")
+            destination_cards = CustomCardStore(root / "destination.sqlite3")
+
+            with self.assertRaisesRegex(ValueError, "curated deck"):
+                restore_snapshot(
+                    snapshot_path,
+                    destination_log,
+                    destination_cards,
+                    reserved_terms={"承認"},
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

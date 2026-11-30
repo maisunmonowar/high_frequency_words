@@ -44,6 +44,7 @@ def restore_snapshot(
     study_log: StudyLog,
     custom_store: CustomCardStore,
     reserved_ids: set[str] | None = None,
+    reserved_terms: set[str] | None = None,
 ) -> tuple[int, int]:
     source = Path(path)
     try:
@@ -65,5 +66,6 @@ def restore_snapshot(
     imported_cards = custom_store.add_many(
         (CardDraft.from_dict(card) for card in custom_cards),
         reserved_ids,
+        reserved_terms,
     )
     return imported_events, imported_cards

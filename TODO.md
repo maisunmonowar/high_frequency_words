@@ -29,7 +29,8 @@
 - [x] Use local SQLite for fast queries and offline study.
 - [x] Store review progress as append-only event JSON rather than synchronizing SQLite files.
 - [x] Use QR-based offline synchronization instead of a folder-sync application.
-- [ ] Curate an initial word list.
+- [x] Keep QR packets readable and unencrypted; encryption is out of scope.
+- [x] Curate an initial word list.
 - [x] Confirm the TUI and TTS dependencies (Textual and pyttsx3).
 
 ## First milestone: local card runner
@@ -72,6 +73,7 @@ Do not begin QR synchronization, advanced scheduling, or data curation until thi
   - [x] Rotate kanji, kana/romaji, meaning recall, MCQ, sentence, and listening modes.
   - [x] Add a session option to exclude listening practice from mode rotation.
 - [x] Milestone 6: Offline QR packet export/import
+  - [x] Use gzip-compressed, unencrypted JSON packets.
 - [x] Milestone 7: Report card, statistics, and daily goals
 - [x] Milestone 8: Device-aware merge and backup/restore
   - [x] Event-ID de-duplication

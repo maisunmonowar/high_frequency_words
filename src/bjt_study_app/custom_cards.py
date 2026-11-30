@@ -227,13 +227,22 @@ class CustomCardStore:
         self,
         cards: Iterable[CardDraft],
         reserved_ids: set[str] | None = None,
+        reserved_terms: set[str] | None = None,
     ) -> int:
         reserved_ids = reserved_ids or set()
+        normalized_reserved_terms = {
+            term.strip().casefold()
+            for term in (reserved_terms or set())
+        }
         inserted = 0
         with self._connection() as connection:
             for card in cards:
                 if card.id in reserved_ids:
                     raise ValueError(f"Card ID '{card.id}' belongs to the curated deck.")
+                if card.term.strip().casefold() in normalized_reserved_terms:
+                    raise ValueError(
+                        f"Term '{card.term}' already belongs to the curated deck."
+                    )
 
                 existing = connection.execute(
                     """
@@ -270,7 +279,12 @@ class CustomCardStore:
                 inserted += 1
         return inserted
 
-    def import_csv(self, path: str | Path, reserved_ids: set[str] | None = None) -> int:
+    def import_csv(
+        self,
+        path: str | Path,
+        reserved_ids: set[str] | None = None,
+        reserved_terms: set[str] | None = None,
+    ) -> int:
         with Path(path).open(encoding="utf-8-sig", newline="") as card_file:
             reader = csv.DictReader(card_file)
             headers = reader.fieldnames
@@ -287,14 +301,23 @@ class CustomCardStore:
                 if not row or all(not value for value in row.values() if value is not None):
                     continue
                 drafts.append(CardDraft.from_csv_row(row, row_number))
-        return self.add_many(drafts, reserved_ids)
+        return self.add_many(drafts, reserved_ids, reserved_terms)
 
-    def import_json(self, path: str | Path, reserved_ids: set[str] | None = None) -> int:
+    def import_json(
+        self,
+        path: str | Path,
+        reserved_ids: set[str] | None = None,
+        reserved_terms: set[str] | None = None,
+    ) -> int:
         with Path(path).open(encoding="utf-8") as card_file:
             data = json.load(card_file)
         if not isinstance(data, list):
             raise ValueError("Custom-card JSON must contain an array.")
-        return self.add_many((CardDraft.from_dict(item) for item in data), reserved_ids)
+        return self.add_many(
+            (CardDraft.from_dict(item) for item in data),
+            reserved_ids,
+            reserved_terms,
+        )
 
     def export_json(self, path: str | Path) -> None:
         destination = Path(path)

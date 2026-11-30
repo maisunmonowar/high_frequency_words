@@ -105,7 +105,10 @@ Deliver:
 - [x] Frame de-duplication and resumable partial batches
 - [x] Missing-frame detection
 - [x] SHA-256 batch verification
-- [ ] Optional encrypted packets
+
+Encryption is intentionally out of scope for QR packets. These packets contain
+only reversible, gzip-compressed JSON event data and are not confidential
+storage.
 
 The first usable packet should contain only a recent delta, not the full SQLite database.
 
@@ -119,7 +122,7 @@ Exit criteria:
 Packets are gzip-compressed JSON containing event records only. Frames include
 batch metadata and a SHA-256 digest of the uncompressed packet. The importer
 retains incomplete frames locally so additional images can complete a batch
-later. Encryption remains optional and is not implemented.
+later. QR packet encryption is intentionally not provided.
 
 ## Milestone 7 - Report card and statistics
 
